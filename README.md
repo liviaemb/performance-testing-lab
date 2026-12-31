@@ -1,6 +1,6 @@
 # Performance Testing Lab
 
-[![QuickPizza smoke test](https://github.com/liviaemb/performance-testing-lab/actions/workflows/performance.yml/badge.svg?branch=feature%2Fk6-lab)](https://github.com/liviaemb/performance-testing-lab/actions/runs/52988131605)
+[![QuickPizza smoke test](https://github.com/liviaemb/performance-testing-lab/actions/workflows/performance.yml/badge.svg?branch=master)](https://github.com/liviaemb/performance-testing-lab/actions/runs/52988131605)
 
 [All 14 local results](docs/results.csv) · [k6 checks](pizza.js) · [Workload profiles](profiles.js) · [Run locally](#run-locally)
 
