@@ -38,7 +38,7 @@ These are experimental budgets. Calibrate them against user expectations and rep
 
 ## QuickPizza measurements
 
-One local run per profile with k6 1.3.0 and the service sharing a host. A separate mock smoke test overlapped part of smoke, and a single diagnostic request was made during load. These figures are exploratory. The 30-minute soak profile is available for a separate endurance run.
+One local run per profile with k6 1.3.0 and the service sharing a host. A separate mock smoke test overlapped part of smoke, and a single diagnostic request was made during load. These figures are exploratory. See the separate endurance comparison below.
 
 | Profile | Requests | Requests/s | HTTP failures | Valid recommendations | HTTP 200 p95 |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -77,3 +77,27 @@ Four 50 ms slots imply an ideal ceiling of 80 lookups/s. At 24 users with 200 ms
 Run `bash capacity.sh` on an otherwise idle host. Each step starts a new container and holds a fixed number of virtual users for 30 seconds. The ladder is 4, 8, 16, 24, 32, 48, 64, 96 and 128. Two matching outcomes decide a step, with a third trial if needed. Exit 99 marks two threshold breaches at one step. Other nonzero exits indicate a setup or execution problem. Reports include the user count and trial number.
 
 This experiment estimates where a lab budget is missed on this host. Virtual users include think time. A threshold breach alone cannot identify a server bottleneck or establish production capacity.
+
+### Sustained load versus a brief spike
+
+| Fixed users | Trial 1 p95 | Trial 2 p95 | HTTP errors |
+| ---: | ---: | ---: | ---: |
+| 4 | 491.79 ms | 222.80 ms | 0 |
+| 8 | 262.19 ms | 228.80 ms | 0 |
+| 16 | 391.32 ms | 432.69 ms | 0 |
+| 24 | 624.28 ms | 675.73 ms | 0 |
+
+Both 16-user trials passed. At 24 users, both exceeded 500 ms even though every request succeeded. The short spike spent only ten seconds at 24 and its overall p95 included quieter periods. The first repeated breach was at 24 among the tested steps. To narrow the interval, repeat with 18, 20 and 22 users and track CPU throttling on separate generator and application hosts.
+
+### Endurance and host contention
+
+Three virtual users ran for 30 minutes twice. The first run shared the host with a portfolio build and browser tests. For the second, those tasks had finished. Each run used a fresh container.
+
+| Host workload | Requests | HTTP failures | Successful p95 | Valid recommendations |
+| --- | ---: | ---: | ---: | ---: |
+| Shared | 10,102 | 19 | 894.84 ms | 10,083 |
+| Without build or browser tests | 17,156 | 0 | 201.03 ms | 17,156 |
+
+During the second run, successful p95 was 197, 182, 208, 194, 220 and 203 ms across consecutive five-minute windows (nearest rank). There was no sustained upward trend. The difference between runs is consistent with resource contention. Two runs cannot establish causality or rule out memory leaks.
+
+[Verified smoke workflow](https://github.com/liviaemb/performance-testing-lab/actions/runs/52978212312)
