@@ -2,7 +2,7 @@
 set -eu
 cd "$(dirname "$0")"
 export PROFILE=${1:-smoke}
-case "$PROFILE" in smoke|load|stress|spike|soak) ;; *) exit 2 ;; esac
+case "$PROFILE" in smoke|load|stress|spike|soak|capacity-4|capacity-8|capacity-16|capacity-24|capacity-32|capacity-48|capacity-64|capacity-96|capacity-128) ;; *) exit 2 ;; esac
 mkdir -p reports
 target=${2:-pizza}
 case "$target" in

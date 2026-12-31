@@ -2,7 +2,7 @@ name: QuickPizza performance
 on:
   pull_request:
   push:
-    branches: [master]
+    branches: [master, feature/k6-lab]
   workflow_dispatch:
     inputs:
       profile:

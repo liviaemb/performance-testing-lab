@@ -51,7 +51,7 @@ Spike p95 rose from 198.20 ms under steady load to 367.43 ms across the burst pr
 
 ## GitHub Actions
 
-Pull requests and pushes to master run QuickPizza smoke. Once the workflow is on the default branch, select **QuickPizza performance → Run workflow** for other profiles. Reports are uploaded even on threshold failure and retained for 14 days.
+Pull requests and pushes to master or feature/k6-lab run QuickPizza smoke. Once the workflow is on the default branch, select **QuickPizza performance → Run workflow** for other profiles. Reports are uploaded even on threshold failure and retained for 14 days.
 
 ## Separate experiment · Trip API
 
@@ -71,3 +71,9 @@ Each user requests GET /trips/42, validates the ID and destination, then waits 2
 The spike passed the latency target of 150 ms but breached both the error budget (under 1%) and the correct-trip requirement (over 99%). k6 returned exit code 99 as expected. Fast rejections can skew overall latency, so the latency gate uses only HTTP 200 responses.
 
 Four 50 ms slots imply an ideal ceiling of 80 lookups/s. At 24 users with 200 ms pacing and 50 ms service, demand could reach 96/s. The table averages the entire run, including the quiet periods. Inspect the peak separately in the dashboard. A follow-up experiment could double the slots and compare failures and p95 across repeated runs on the same machine. These synthetic measurements describe only this local fixture.
+
+## Find a repeatable threshold breach
+
+Run `bash capacity.sh` on an otherwise idle host. Each step starts a new container and holds a fixed number of virtual users for 30 seconds. The ladder is 4, 8, 16, 24, 32, 48, 64, 96 and 128. Two matching outcomes decide a step, with a third trial if needed. Exit 99 marks two threshold breaches at one step. Other nonzero exits indicate a setup or execution problem. Reports include the user count and trial number.
+
+This experiment estimates where a lab budget is missed on this host. Virtual users include think time. A threshold breach alone cannot identify a server bottleneck or establish production capacity.

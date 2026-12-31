@@ -9,6 +9,9 @@ const profiles = {
   spike: ramp(['10s', 2], ['1s', 24], ['10s', 24], ['1s', 2], ['15s', 2]),
   soak: { vus: 3, duration: '30m' },
 };
+for (const vus of [4, 8, 16, 24, 32, 48, 64, 96, 128]) {
+  profiles["capacity-" + vus] = { vus, duration: "30s" };
+}
 const profile = __ENV.PROFILE || 'smoke';
 if (!Object.keys(profiles).includes(profile)) throw new Error('Unknown profile');
 export const workload = profiles[profile];
