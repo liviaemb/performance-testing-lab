@@ -1,6 +1,7 @@
 # Performance Testing Lab
 
 [![QuickPizza smoke test](https://github.com/liviaemb/performance-testing-lab/actions/workflows/performance.yml/badge.svg?branch=feature%2Fk6-lab)](https://github.com/liviaemb/performance-testing-lab/actions/runs/52988131605)
+
 [All 14 local results](docs/results.csv) · [k6 checks](pizza.js) · [Workload profiles](profiles.js) · [Run locally](#run-locally)
 
 **How long can QuickPizza keep up with 24 virtual users?** A brief spike passed. When I held that load for 30 seconds, the 95th percentile exceeded 500 ms twice, even though every request succeeded.
