@@ -1,0 +1,15 @@
+report,requests,valid_recommendations,http_failures,http_200_p95_ms,requests_per_second,thresholds
+pizza-smoke,33,33,0,216.98,3.18,pass
+pizza-load,501,501,0,198.20,11.07,pass
+pizza-spike,888,888,0,367.43,23.84,pass
+pizza-stress,1706,1706,0,356.95,28.31,pass
+pizza-soak,17156,17156,0,201.03,9.53,pass
+pizza-capacity-4-1,334,334,0,491.80,11.04,pass
+pizza-capacity-4-2,375,375,0,222.80,12.40,pass
+pizza-capacity-8-1,710,710,0,262.19,23.41,pass
+pizza-capacity-8-2,741,741,0,228.81,24.48,pass
+pizza-capacity-16-1,1283,1283,0,391.32,42.00,pass
+pizza-capacity-16-2,1215,1215,0,432.69,40.17,pass
+pizza-capacity-24-1,1664,1664,0,624.28,54.82,fail
+pizza-capacity-24-2,1377,1377,0,675.73,45.03,fail
+shared-soak,10102,10083,19,894.85,5.61,fail
