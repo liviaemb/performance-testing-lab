@@ -1,17 +1,32 @@
 # Performance Testing Lab
 
-Can a fast API still fail its users? This experiment measures latency and availability together. A local Node.js trip service simulates four workers. Each lookup holds a slot for 50 ms. Additional requests receive HTTP 503 immediately.
+Does a pizza recommendation stay fast **and** respect the customer's dietary preference under load? This lab runs [Grafana QuickPizza](https://github.com/grafana/quickpizza) in Docker and measures the API with k6. Traffic stays on loopback. The public demo receives no requests.
 
-## Reproduce
+## Run locally
 
-Install Node.js 24, [k6 1.3.0](https://grafana.com/docs/k6/latest/set-up/install-k6/), Bash and curl. Leave port 8787 free.
+Install Docker Engine or Docker Desktop, [k6 1.3.0](https://grafana.com/docs/k6/latest/set-up/install-k6/), Bash and curl 7.71+. Start Docker and leave port 3333 free.
 
 ```bash
 bash run.sh smoke
+bash run.sh load
 bash run.sh spike
+bash run.sh stress
+bash run.sh soak
 ```
 
-The runner starts and stops the loopback service. Open reports/spike.html for the timeline or inspect reports/spike.json for aggregate metrics. Each run replaces the previous reports for that profile.
+Run one profile at a time. The script starts a fresh container from the image digest pinned in [run.sh](run.sh), waits for GET /ready and removes the container on exit. Open reports/pizza-load.html to inspect the timeline or use reports/pizza-load.json for aggregate metrics. Repeating a profile replaces its reports.
+
+## What counts as success?
+
+Each virtual user sends POST /api/pizza with `{"mustBeVegetarian":true}` and QuickPizza's documented demo token, then waits 200 ms. The [check](pizza.js) requires HTTP 200, a pizza name and a nonempty list of ingredients each explicitly marked vegetarian. Invalid JSON fails the check.
+
+| Metric | Lab target | Why |
+| --- | --- | --- |
+| HTTP failures | < 1% | Detect timeouts and rejected requests |
+| Valid recommendations | > 99% | Detect incorrect results even on HTTP 200 |
+| HTTP 200 p95 | < 500 ms | Measure successful response latency separately |
+
+These are experimental budgets. Calibrate them against user expectations and repeated baselines before using them for release decisions. The closed workload slows as requests take longer, so throughput must be read alongside latency.
 
 | Profile | Virtual users | Duration | Question |
 | --- | --- | --- | --- |
@@ -20,6 +35,29 @@ The runner starts and stops the loopback service. Open reports/spike.html for th
 | stress | 1 → 4 → 12 → 24 → 1 | 60 s | When do errors appear? |
 | spike | 1 → 2 → 24 → 2 | 37 s | How does it handle a sudden burst? |
 | soak | 3 | 30 min | Does latency drift over time? |
+
+## QuickPizza measurements
+
+One local run per profile with k6 1.3.0 and the service sharing a host. A separate mock smoke test overlapped part of smoke, and a single diagnostic request was made during load. These figures are exploratory. The 30-minute soak profile is available for a separate endurance run.
+
+| Profile | Requests | Requests/s | HTTP failures | Valid recommendations | HTTP 200 p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| smoke | 33 | 3.18 | 0.00% | 100.00% | 216.98 ms |
+| load | 501 | 11.07 | 0.00% | 100.00% | 198.20 ms |
+| spike | 888 | 23.84 | 0.00% | 100.00% | 367.43 ms |
+| stress | 1706 | 28.31 | 0.00% | 100.00% | 356.95 ms |
+
+Spike p95 rose from 198.20 ms under steady load to 367.43 ms across the burst profile. Both stayed within budget. No tested profile established a breaking point. Compare the peak and recovery windows in the HTML timeline before drawing conclusions about recovery time.
+
+## GitHub Actions
+
+Pull requests and pushes to master run QuickPizza smoke. Once the workflow is on the default branch, select **QuickPizza performance → Run workflow** for other profiles. Reports are uploaded even on threshold failure and retained for 14 days.
+
+## Separate experiment · Trip API
+
+With Node.js 24 and port 8787 free, run `bash run.sh smoke trips` or `bash run.sh spike trips`. Reports use the trips- prefix. This synthetic fixture illustrates how latency alone can hide overload. Its results are independent of QuickPizza.
+
+Can a fast API still fail its users? This experiment measures latency and availability together. A local Node.js trip service simulates four workers. Each lookup holds a slot for 50 ms. Additional requests receive HTTP 503 immediately.
 
 Each user requests GET /trips/42, validates the ID and destination, then waits 200 ms. This closed workload slows down when responses take longer. It does not guarantee a fixed arrival rate.
 
@@ -33,7 +71,3 @@ Each user requests GET /trips/42, validates the ID and destination, then waits 2
 The spike passed the latency target of 150 ms but breached both the error budget (under 1%) and the correct-trip requirement (over 99%). k6 returned exit code 99 as expected. Fast rejections can skew overall latency, so the latency gate uses only HTTP 200 responses.
 
 Four 50 ms slots imply an ideal ceiling of 80 lookups/s. At 24 users with 200 ms pacing and 50 ms service, demand could reach 96/s. The table averages the entire run, including the quiet periods. Inspect the peak separately in the dashboard. A follow-up experiment could double the slots and compare failures and p95 across repeated runs on the same machine. These synthetic measurements describe only this local fixture.
-
-## Automation
-
-GitHub Actions runs smoke on pull requests and pushes to master. Select a profile manually for longer experiments. Stress and spike can intentionally fail the same thresholds. Reports are retained for 14 days even when a gate fails.
